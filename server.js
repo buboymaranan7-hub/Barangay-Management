@@ -415,6 +415,18 @@ app.post("/api/register", async (req, res, next) => {
     const row = await db.prepare("SELECT * FROM users WHERE id = ?").get(createdUserId);
     const user = await serializeUser(row);
     req.session.user = user;
+
+    // Welcome email right after sign-up (awaited so it is sent before the serverless function stops).
+    if (row.email) {
+      try {
+        const sent = await sendWelcomeEmail(row.email, row.full_name);
+        if (sent) {
+          await db.prepare("UPDATE users SET welcome_email_sent_at = datetime('now') WHERE id = ?").run(createdUserId);
+        }
+      } catch (err) {
+        console.error("Welcome email failed:", err.message);
+      }
+    }
     res.status(201).json({ user, message: "Account created." });
   } catch (error) {
     next(error);
