@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.vercel/
+# Never commit the database (it contains user data and password hashes)
+data/
+public/uploads/*
+!public/uploads/.gitkeep
