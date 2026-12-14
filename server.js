@@ -532,13 +532,15 @@ app.put("/api/account/profile", requireAuth, async (req, res, next) => {
 
     // Send the welcome / thank-you email once, after the first profile save.
     if (row.email && !row.welcome_email_sent_at) {
-      sendWelcomeEmail(row.email, row.full_name)
-        .then(async (sent) => {
-          if (sent) {
-            await db.prepare("UPDATE users SET welcome_email_sent_at = datetime('now') WHERE id = ?").run(userId);
-          }
-        })
-        .catch((err) => console.error("Welcome email failed:", err.message));
+      // Awaited so the serverless function is not frozen before the email is sent.
+      try {
+        const sent = await sendWelcomeEmail(row.email, row.full_name);
+        if (sent) {
+          await db.prepare("UPDATE users SET welcome_email_sent_at = datetime('now') WHERE id = ?").run(userId);
+        }
+      } catch (err) {
+        console.error("Welcome email failed:", err.message);
+      }
     }
     res.json({ user, message: "Profile saved." });
   } catch (error) {
